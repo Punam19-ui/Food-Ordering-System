@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head> 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Ordering System</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- AngularJS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular.min.js"></script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #f8f9fa, #e3f2fd);
+            font-family: 'Segoe UI', sans-serif;
+            padding: 40px 0;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0px 4px 25px rgba(0,0,0,0.1);
+            padding: 30px 40px;
+            max-width: 850px;
+        }
+        h3 {
+            font-weight: bold;
+            color: #963589;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        label {
+            font-weight: 600;
+            color: #555;
+        }
+        input.form-control {
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        /* Unified Button Style */
+        .btn-custom {
+            background-color: #be53be; 
+            border: none;
+            color: white;
+            border-radius: 8px;
+            padding: 8px 20px;
+            transition: 0.3s;
+        }
+        .btn-custom:hover {
+            background-color: #f23181;
+            transform: translateY(-2px);
+        }
+
+        table {
+            margin-top: 30px;
+        }
+        thead {
+            color: white;
+        }
+        tbody tr:hover {
+            background-color: #f1f9ff;
+            transition: 0.3s;
+        }
+        .footer-note {
+            text-align: center;
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body ng-app="foodapp" ng-controller="foodctrl" ng-init="display()">
+
+    <div class="container">
+        <h3>🍔 Food Ordering System 🍔</h3>
+
+        <!-- Food Form -->
+        <div class="row">
+            <div class="col-md-4">
+                <label>Food Name</label>
+                <input type="text" ng-model="foodname" class="form-control" placeholder="Enter food name" />
+            </div>
+            <div class="col-md-4">
+                <label>Description</label>
+                <input type="text" ng-model="fooddesc" class="form-control" placeholder="Enter description/category" />
+            </div>
+            <div class="col-md-4">
+                <label>Price (₹)</label>
+                <input type="number" ng-model="foodprice" class="form-control" placeholder="Enter price" />
+            </div>
+        </div>
+
+        <input type="hidden" ng-model="id"/>
+
+        <!-- Buttons -->
+        <div class="text-center mt-4">
+            <button ng-click="insert()" class="btn-custom me-2">{{btnname}}</button>
+            <button ng-click="display()" class="btn-custom me-2">Display</button>
+            <button ng-click="search()" class="btn-custom me-2">Search</button>
+            <button ng-click="sort()" class="btn-custom me-2">Sort by Name</button>
+            <button ng-click="reset()" class="btn-custom">Reset</button>
+        </div>
+
+        <!-- Table Display -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover text-center align-middle">
+                <thead>
+                    <tr>
+                        <th>SR.</th>
+                        <th>ID</th>
+                        <th>NAME</th>
+                        <th>DESCRIPTION</th>
+                        <th>PRICE (₹)</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr ng-repeat="f in foods">
+                        <td>{{$index + 1}}.</td>
+                        <td>{{f.fid}}</td>
+                        <td>{{f.fname}}</td>
+                        <td>{{f.fdesc}}</td>
+                        <td>{{f.fprice}}</td>
+                        <td>
+                            <button class="btn-custom btn-sm me-2" ng-click="update(f.fid, f.fname, f.fdesc, f.fprice)">Edit</button>
+                            <button class="btn-custom btn-sm" ng-click="delete(f.fid)">Delete</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+var app = angular.module("foodapp", []);
+app.controller("foodctrl", function($scope, $http) {
+
+    $scope.btnname = "Add";
+
+    $scope.insert = function() {
+        if(!$scope.foodname || !$scope.fooddesc || !$scope.foodprice) {
+            alert("Please fill all fields!");
+        } else {
+            $http.post("insert.php", {
+                'fname': $scope.foodname,
+                'fdesc': $scope.fooddesc,
+                'fprice': $scope.foodprice,
+                'btnname': $scope.btnname,
+                'id': $scope.id
+            }).success(function(data) {
+                alert(data);
+                $scope.reset();
+                $scope.display();
+            });
+        }
+    };
+
+    $scope.display = function() {
+        $http.get("display.php").then(function(response) {
+            console.log("display.php response:", response.data);
+            $scope.foods = response.data.records;
+        }, function(error) {
+            console.error("display.php failed:", error);
+            alert("Display failed! Status: " + error.status + " " + (error.statusText || "") + "\n" + JSON.stringify(error.data || ""));
+        });
+    };
+
+    $scope.search = function() {
+        $http.post("search.php", {
+            'fname': $scope.foodname,
+            'fdesc': $scope.fooddesc,
+            'fprice': $scope.foodprice
+        }).success(function(data) {
+            if (data.records && data.records.length > 0) {
+                $scope.foods = data.records;
+            } else {
+                alert("No matching records found!");
+            }
+        });
+    };
+
+    $scope.sort = function() {
+        console.log("Calling sort.php for sorting by name...");
+        $http.get("sort.php")
+        .then(function(response) {
+            console.log("sort.php response:", response.data);
+            if (response.data.records && response.data.records.length > 0) {
+                $scope.foods = response.data.records;
+            } else {
+                $scope.foods = [];
+                alert("No records found or table empty.");
+            }
+        }, function(error) {
+            console.error("HTTP error while calling sort.php:", error);
+            alert("Network or server error while sorting.");
+        });
+    };
+
+    $scope.update = function(id, name, desc, price) {
+        $scope.id = id;
+        $scope.foodname = name;
+        $scope.fooddesc = desc;
+        $scope.foodprice = price;
+        $scope.btnname = "Update";
+    };
+
+    $scope.delete = function(id) {
+        if(confirm("Are you sure you want to delete this food item?")) {
+            $http.post("delete.php", {'id': id}).success(function(data) {
+                alert(data);
+                $scope.display();
+            });
+        }
+    };
+
+    $scope.reset = function() {
+        $scope.foodname = "";
+        $scope.fooddesc = "";
+        $scope.foodprice = "";
+        $scope.id = "";
+        $scope.btnname = "Add";
+    };
+});
+</script>
+
+</body>
+</html>
